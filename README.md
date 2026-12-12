@@ -268,6 +268,10 @@ that cannot fail proves nothing.
 The logo is Wekan's own, `public/wekan-logo.svg` of wekan/wekan at v13.33 (MIT), unmodified; Simple Icons has no
 Wekan icon. The name and the mark are Wekan's. It names the platform the pack tests.
 
+## Sponsor
+
+Webship-js, its step packs, Webship Workspace and its plugins are free and open source. If they help your team, please [sponsor Webship](https://webship.co/sponsor). Sponsorship keeps them working with every new release of the platforms they test.
+
 ## License
 
 MIT (see `LICENSE`). Wekan itself is MIT: the pack drives a running site and carries none of its code.
