@@ -4,6 +4,10 @@
 
 [![Test](https://github.com/webship/wekan-steps/actions/workflows/test.yml/badge.svg)](https://github.com/webship/wekan-steps/actions/workflows/test.yml)
 
+<!-- links:start -->
+**Links:** [npm](https://www.npmjs.com/package/@webship-js/wekan-steps) · [GitHub](https://github.com/webship/wekan-steps) · [Issues](https://github.com/webship/wekan-steps/issues) · [Releases](https://github.com/webship/wekan-steps/releases) · [Docs](https://webship.co/docs/webship-js/2.0.x/wekan-step-definitions) · [Webship-js](https://webship.co/docs/webship-js/2.0.x)
+<!-- links:end -->
+
 Cucumber step definitions for testing Wekan, the open-source kanban board, with
 [webship-js](https://webship.co/docs/webship-js/2.0.x), a BDD browser automation harness built on Playwright and
 Cucumber-js. The pack covers what a board's work goes through:
@@ -134,6 +138,16 @@ npx cucumber-js tests/features/cards.feature     # one feature
 CUCUMBER_TAGS=@board npx cucumber-js             # one tag
 ```
 
+## Install
+
+```bash
+npm install --save-dev webship-js @webship-js/wekan-steps
+```
+
+Then add its steps to `cucumber.js`, after those of webship-js, as in [From nothing to a green run](#from-nothing-to-a-green-run).
+
+In the [Webship Workspace](https://webship.co/docs/webship-workspace/1.0.x) (container-based, DDEV by default), the [`@webship.co/workspace-wekan`](https://webship.co/docs/webship-workspace/1.0.x/plugins/wekan) plugin builds a site and wires this pack into its tests: see [its Install section](https://github.com/webship/workspace-wekan#install).
+
 ## Steps
 
 ### Boards
@@ -218,6 +232,19 @@ own step only.
 The site's pages report `Permissions policy violation: unload is not allowed in this document.` to the browser's
 console on current Chromium; webship-js's `javascript.mode` `warn` (the default of `cucumber.js`) lists it after a
 scenario without failing it.
+
+## Users and roles
+
+The accounts this suite signs in as, each with a real role of Wekan (the build makes them with its own tools).
+
+| User | Role in Wekan | What they can do |
+| --- | --- | --- |
+| `owner` | board Board admin | Board settings and members |
+| `member` | board Normal | Cards and lists |
+| `reader` | board Read only | Reads only |
+| `stranger` | (no membership) | Board not found |
+
+Roles as Wekan documents them: https://github.com/wekan/wekan/blob/main/docs/Features/Board-Sidebar/Members/Roles.md
 
 ## Test users
 
