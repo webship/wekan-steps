@@ -15,7 +15,7 @@
 // Everything here builds on webship-js's own helpers (`gotoUrl`, `smartSettle`, `waitForPageLoad`, `friendly`) so the
 // steps behave like the core webship-js steps.
 
-const { gotoUrl, smartSettle, waitForPageLoad, friendly } = require('webship-js/tests/step-definitions/webship');
+const { gotoUrl, smartSettle, waitForPageLoad, friendly, waitBudget, readUntil } = require('webship-js/tests/step-definitions/webship');
 
 let playwright;
 try { playwright = require('playwright'); } catch { playwright = require(require.resolve('playwright', { paths: [require.resolve('webship-js/package.json')] })); }
@@ -24,15 +24,21 @@ try { playwright = require('playwright'); } catch { playwright = require(require
 const SESSION_COOKIE = 'meteor_login_token';
 
 /**
- * The per-assertion wait budget: `minWaitTime.page` from cucumber.js, at least 15 seconds (the site draws a board and
- * a card after the page has loaded), so a slow screen does not fail an assertion that would pass a moment later. Kept
- * below webship-js's 45 second step timeout.
+ * The per-assertion wait budget: webship-js's step length, `waitBudget(world, 'step')` (WEBSHIP_WAIT_STEP, then
+ * worldParameters.timeouts.step of cucumber.js: 15 seconds there, as the site draws a board and a card after the page
+ * has loaded), so a slow screen does not fail an assertion that would pass a moment later. webship-js keeps it below
+ * its 45 second step timeout.
  *
  * @param {object} world
  * @returns {number}
  */
 function budget(world) {
-  return Math.max((world && world.minWaitTime && world.minWaitTime.page) || 0, 15000);
+  return waitBudget(world, 'step');
+}
+
+/** The short wait for something already on the page (a message, a label): webship-js's lookup length. */
+function lookup(world) {
+  return waitBudget(world, 'lookup');
 }
 
 /**
@@ -120,18 +126,14 @@ async function assertPresence(locator, notCase, { label, hint, timeout }) {
  * @param {Function} read - async () => value
  * @param {Function} test - (value) => boolean
  * @param {number} timeout
- * @param {number} [every] - milliseconds between two reads
  * @returns {Promise<{ok: boolean, value: *}>}
  */
-async function waitForValue(read, test, timeout, every = 500) {
-  const deadline = Date.now() + timeout;
-  let value;
-  for (;;) {
-    try { value = await read(); } catch { value = undefined; }
-    if (value !== undefined && test(value)) return { ok: true, value };
-    if (Date.now() >= deadline) return { ok: false, value };
-    await new Promise((resolve) => setTimeout(resolve, every));
-  }
+async function waitForValue(read, test, timeout) {
+  // webship-js's readUntil reads again until the test holds, bounded by the step's time limit; a read that throws
+  // counts as "not yet".
+  const passes = (value) => value !== undefined && test(value);
+  const value = await readUntil(undefined, read, passes, timeout);
+  return { ok: passes(value), value };
 }
 
 /**
@@ -183,8 +185,8 @@ async function sessionToken(world) {
  */
 async function open(world, url) {
   const target = siteUrl(world, url);
-  await world.page.goto(target, { waitUntil: 'domcontentloaded', timeout: budget(world) * 2 });
-  await waitForPageLoad(world.page, (world.minWaitTime && world.minWaitTime.page) || 3000);
+  await gotoUrl(world.page, target);
+  await waitForPageLoad(world.page, world.minWaitTime && world.minWaitTime.page);
   const wanted = new URL(target).pathname;
   if (wanted !== '/sign-in' && await sessionToken(world)) {
     await world.page.waitForURL((u) => new URL(String(u)).pathname !== '/sign-in', { timeout: budget(world) }).catch(() => {});
@@ -305,7 +307,7 @@ async function submitLogin(world, username, password) {
 
 /** What the sign-in form says, or ''. */
 async function loginSays(world) {
-  return tidy(await world.page.locator('.at-error').first().innerText({ timeout: 1500 }).catch(() => ''));
+  return tidy(await world.page.locator('.at-error').first().innerText({ timeout: lookup(world) }).catch(() => ''));
 }
 
 const sessions = new Map();
@@ -528,6 +530,7 @@ function memberName(title) {
 module.exports = {
   SESSION_COOKIE,
   budget,
+  lookup,
   escapeRegExp,
   words,
   exactly,

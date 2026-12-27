@@ -9,15 +9,15 @@
 // in that panel or in the popup it opens, and waits for the panel to show what it did.
 
 const { Given, When, Then } = require('@cucumber/cucumber');
-const { friendly } = require('webship-js/tests/step-definitions/webship');
+const { friendly, smartSettle } = require('webship-js/tests/step-definitions/webship');
 const h = require('./wekan-helpers');
 
 /** The list the open card's panel names: its picker's, or the plain name a read-only member sees. */
 async function listShown(world) {
   const it = h.item(world, 'List');
   const summary = it.locator('details.card-details-list-picker > summary');
-  if (await summary.count()) return h.tidy(await summary.first().innerText({ timeout: 2000 }));
-  return h.tidy((await it.innerText({ timeout: 2000 })).replace(/^\s*List\s*/, ''));
+  if (await summary.count()) return h.tidy(await summary.first().innerText({ timeout: h.lookup(world) }));
+  return h.tidy((await it.innerText({ timeout: h.lookup(world) })).replace(/^\s*List\s*/, ''));
 }
 
 /** The full names of the open card's assignees. */
@@ -84,23 +84,15 @@ When(/^(I |we )*open the card "([^"]*)"$/, async function (_who, title) {
 When(/^(I |we )*move the card to the list "([^"]*)"$/, async function (_who, list) {
   const panel = h.details(this);
   await h.actOrExplain('move the card', list, async () => {
-    // The picker is a <details>. After a move the site draws the card's panel again, a moment later, and a picker
-    // opened before that is closed by it: the picker is opened (only when it is closed) and its list clicked, again,
-    // until the click lands.
+    // The picker is a <details>. The site draws the card's panel again a moment after it opens or changes, and a
+    // picker opened before that is closed by it: the panel settles first (webship-js's smartSettle, within the lookup
+    // length), then the picker is opened (only when it is closed) and its list clicked, once.
     const picker = panel.locator('details.card-details-list-picker').first();
     await picker.waitFor({ state: 'visible', timeout: h.budget(this) });
+    await smartSettle(this.page, h.lookup(this));
     const option = picker.locator('.card-details-list-options [role="option"]').filter({ hasText: h.exactly(list) }).first();
-    const deadline = Date.now() + h.budget(this);
-    for (;;) {
-      try {
-        if (!(await picker.evaluate((d) => d.open))) await picker.locator('summary').first().click({ timeout: 3000 });
-        await option.click({ timeout: 3000 });
-        break;
-      } catch (err) {
-        if (Date.now() > deadline) throw err;
-        await this.page.waitForTimeout(500);
-      }
-    }
+    if (!(await picker.evaluate((d) => d.open))) await picker.locator('summary').first().click({ timeout: h.lookup(this) });
+    await option.click({ timeout: h.budget(this) });
     await panel.locator('details.card-details-list-picker > summary').filter({ hasText: h.exactly(list) }).first().waitFor({ state: 'visible', timeout: h.budget(this) });
   }, `The card's List picker offers the lists of its board; a read-only member has none. Is "${list}" a list of the board?`);
 });
@@ -249,7 +241,7 @@ Then(/^the card should be assigned to "([^"]*)"$/, async function (who) {
  * Example #5: Given the card should be created by "Owner Test"
  */
 Then(/^the card should be created by "([^"]*)"$/, async function (who) {
-  const result = await h.waitForValue(async () => h.memberName(await h.item(this, 'Creator').locator('a.member').first().getAttribute('title', { timeout: 2000 })), (name) => h.exactly(who).test(name), h.budget(this));
+  const result = await h.waitForValue(async () => h.memberName(await h.item(this, 'Creator').locator('a.member').first().getAttribute('title', { timeout: h.lookup(this) })), (name) => h.exactly(who).test(name), h.budget(this));
   if (!result.ok) throw friendly({ message: `Expected the card to be created by "${who}", but its Creator is "${result.value || 'nobody'}".`, hint: 'A card\'s maker is under Creator, by their full name.' });
 });
 

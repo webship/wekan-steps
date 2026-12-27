@@ -104,6 +104,9 @@ module.exports = {
         reader: account('reader', 'reader', 'Reader Test'),
         stranger: account('stranger', 'stranger', 'Stranger Test'),
       },
+      // The wait lengths of webship-js's waitBudget(), in milliseconds: lookup (something already on the page), step
+      // (an assertion: the site draws a board and a card after the page, so 15 s) and page. WEBSHIP_WAIT_<KIND> changes one.
+      timeouts: { lookup: 5000, step: 15000, page: 30000 },
       minWaitTime: {
         page: 3000,
         before_scenario: 0,
