@@ -124,9 +124,14 @@ worldParameters: {
     reader: { username: process.env.WEKAN_READER_USER || 'reader', password: process.env.WEKAN_READER_PASSWORD, name: 'Reader Test' },
     stranger: { username: process.env.WEKAN_STRANGER_USER || 'stranger', password: process.env.WEKAN_STRANGER_PASSWORD, name: 'Stranger Test' },
   },
+  // How long the steps wait, in ms (webship-js's waitBudget): `step` for an assertion (the site draws a board and a
+  // card after the page, so 15 s), `lookup` for something already on the page. WEBSHIP_WAIT_<KIND> changes one.
+  timeouts: { lookup: 5000, step: 15000, page: 30000 },
   // … webship-js's own parameters (minWaitTime, screenshot, javascript …)
 },
 ```
+
+The pack needs webship-js 2.0.23 or later: its waits are webship-js's `waitBudget`, `readUntil`, `gotoUrl` and `smartSettle`.
 
 This repository's own [`cucumber.js`](cucumber.js) is a whole example.
 
